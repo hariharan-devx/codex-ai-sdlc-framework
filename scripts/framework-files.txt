@@ -53,6 +53,7 @@ config/testing-standards.md
 config/workflow-standards.md
 docs/agents-guide.md
 docs/architecture.md
+docs/existing-project-walkthrough.md
 docs/getting-started.md
 docs/installation.md
 docs/mcp-guide.md

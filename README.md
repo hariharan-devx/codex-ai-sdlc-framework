@@ -26,6 +26,7 @@ For a real work item, run `scripts/sdlc start REQ-101 new-feature --source 'Chec
 
 | Goal | Reference |
 | --- | --- |
+| Follow a feature from an existing project to release readiness | [ShopEasy walkthrough with commands and 24 copy-paste prompts](docs/existing-project-walkthrough.md) |
 | Install in a new or existing repository | [Installation](docs/installation.md) · [First session](docs/getting-started.md) |
 | Prompt, plan, use VS Code and record evidence | [Usage](docs/usage-guide.md) · [Routing](config/workflow-standards.md) |
 | Choose a reusable procedure or role | [19 skills](docs/skills-guide.md) · [10 agents](docs/agents-guide.md) |

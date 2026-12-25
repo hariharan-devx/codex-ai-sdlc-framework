@@ -5,7 +5,7 @@ The final local suite passed 30 tests with zero failures, errors or skips. Relea
 
 ## Delivered files
 
-The [119-file inventory](../scripts/framework-files.txt) names every distributed path. The [README](../README.md) links the guides and four runnable examples.
+The [120-file inventory](../scripts/framework-files.txt) names every distributed path. The [README](../README.md) links the guides and four runnable examples.
 
 | Component | Files | Result |
 | --- | ---: | --- |
@@ -17,7 +17,7 @@ The [119-file inventory](../scripts/framework-files.txt) names every distributed
 | workflows | 8 | Ordered role, skill and evidence assignments plus approval and completion rules |
 | templates | 18 | Analysis, design, implementation, testing, decisions, reports and instruction samples |
 | knowledge | 5 | Context, storage map, decision, implementation history and lessons |
-| docs | 10 | Setup, operating guides, troubleshooting and this report |
+| docs | 11 | Setup, operating guides, ShopEasy walkthrough, troubleshooting and this report |
 | scripts | 10 | Tracker, installer, guards, validators, CLI probe, Python modules and inventory |
 | examples | 13 | Four synthetic records, generated handoffs and local implementation fixtures |
 | tests | 2 | Scenario tests and framework behavior tests |
@@ -34,12 +34,12 @@ Environment — Linux, Python 3.14.4, PostgreSQL 18 and Codex CLI 0.174.0-alpha.
 
 | Check | Observed result |
 | --- | --- |
-| File structure | Manifest matched all 119 Git-visible files, with no extra source paths, missing files or symlink entries. Script entry points were executable. |
+| File structure | Manifest matched all 120 Git-visible files, with no extra source paths, missing files or symlink entries. Script entry points were executable. |
 | AGENTS.md consistency | An isolated trusted installation loaded global, root and module guidance in order. A module override replaced the regular file at that level. |
 | Skill format | All 19 passed the bundled Codex skill-creator quick validator and the repository's metadata and link checks. An independent trial separated the checkout threshold from coupon timing. |
 | Agent registration | Parsed all ten TOML files and checked their role cards, skills and boundaries. The CLI prompt contained all ten agent descriptions and all 19 skill entries in both the original and a new repository. |
 | Workflow completeness | Eight tables passed stage, ordering, owner and skill checks. All ten route choices started at intake, including performance and infrastructure aliases. |
-| Documentation | All 84 Markdown files passed local link validation. Provider references were inspected separately. Two OWASP pages refused a direct HTTP probe with 403 and were verified through the web reader. |
+| Documentation | All 85 Markdown files passed local link validation. A disposable installation included the ShopEasy walkthrough and its README link. Provider references were inspected separately. Two OWASP pages refused a direct HTTP probe with 403 and were verified through the web reader. |
 | Script execution | The 30-test suite exercised creation, ordered advancement, stale handoff detection, hold and ready outcomes, installation, repeated installation, collision handling, Git safeguards and examples. |
 | Security | Secret and Git checks passed. Synthetic tests detected masked staged credentials, tracked environment files, unsafe paths, protected branches and redirected installer paths. |
 | Duplicate instructions | No repeated long instruction lines across the three supplied scopes. An intentionally duplicated root failed validation in an isolated checkout. This is a textual check. |
