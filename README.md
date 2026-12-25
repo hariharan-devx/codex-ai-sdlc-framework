@@ -1,4 +1,4 @@
-# Codex AI SDLC Framework for Codex
+# Codex AI SDLC Framework
 
 Take a requirement from a source document, ticket or conversation through design, implementation and a release decision. [AGENTS.md](AGENTS.md) guides Codex. Project skills and agent definitions supply focused procedures. A local Python tracker checks evidence and writes a handoff for the next session.
 
