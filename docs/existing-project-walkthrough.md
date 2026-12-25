@@ -78,7 +78,7 @@ git switch -c chore/integrate-ai-sdlc
 Set the path to the original framework in the same terminal. Check that `pwd` still points to the application before using `"$PWD"` as the destination.
 
 ```sh
-FRAMEWORK="/home/hariharan/Hariharan/learning/Codex-Codex-AI-SDLC-Framework"
+FRAMEWORK="/home/hariharan/Hariharan/learning/Codex-AI-SDLC-Framework"
 pwd
 "$FRAMEWORK/scripts/install-framework" "$PWD"
 ```
@@ -151,7 +151,7 @@ Perform a read-only integration audit.
 
 The original framework is located at:
 
-/home/hariharan/Hariharan/learning/Codex-Codex-AI-SDLC-Framework
+/home/hariharan/Hariharan/learning/Codex-AI-SDLC-Framework
 
 Compare the original framework with this repository where
 access permits.
