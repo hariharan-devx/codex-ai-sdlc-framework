@@ -1,0 +1,7 @@
+# Project defaults, subject to trust and higher-priority policy.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+web_search = "disabled"
+
+[sandbox_workspace_write]
+network_access = false

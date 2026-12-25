@@ -1,0 +1,86 @@
+{
+  "id": "SEC-404",
+  "category": "security-remediation",
+  "source": "Synthetic exercise. Review a reported order IDOR with synthetic users only.",
+  "stages": {
+    "intake": "Review a reported order IDOR with synthetic users only.",
+    "analysis": "An unrelated customer must never read another buyer’s total. The buyer still needs access. Avoid leaking object existence.",
+    "clarification": "The scenario policy returns the same 404 and empty body for absent and inaccessible orders.",
+    "acceptance": {
+      "AC-1": "The owner receives only id and total.",
+      "AC-2": "A different user cannot distinguish missing and inaccessible orders."
+    },
+    "validation": "Review the synthetic fixture only. The incoming allegation does not establish production exposure.",
+    "risk": "Potential cross-customer data disclosure warrants high priority and private handling.",
+    "architecture": "orders.py accepts a trusted session actor and projects only the allowed order fields.",
+    "baseline": "Preserve the owner response and missing-order response.",
+    "design": "Check ownership before projection. If a regression occurs, disable the read path until the guard is restored.",
+    "plan": "Run the isolated test_order_isolation checks against the local fixture, inspect error cases and record gaps.",
+    "approval": {
+      "decision": "approved",
+      "scope": "Synthetic demonstration files and local checks only",
+      "authority": "Framework project brief, demonstration scenarios"
+    },
+    "implementation": {
+      "AC-1": {
+        "summary": "Check ownership before projection",
+        "files": [
+          "examples/security-review/orders.py"
+        ]
+      },
+      "AC-2": {
+        "summary": "Check ownership before projection",
+        "files": [
+          "examples/security-review/orders.py"
+        ]
+      }
+    },
+    "retest": "Synthetic owner, other owner, absent order and missing session controls passed.",
+    "tests": [
+      {
+        "id": "T-1",
+        "ac": "AC-1",
+        "status": "passed",
+        "command": "python3 -m unittest discover -s tests -p test_sdlc_examples.py -k test_order_isolation",
+        "evidence": "Owner projection matched. Other user and missing orders returned the same empty 404."
+      },
+      {
+        "id": "T-2",
+        "ac": "AC-2",
+        "status": "passed",
+        "command": "python3 -m unittest discover -s tests -p test_sdlc_examples.py -k test_order_isolation",
+        "evidence": "Owner projection matched. Other user and missing orders returned the same empty 404."
+      }
+    ],
+    "security": {
+      "scope": "orders.py accepts a trusted session actor and projects only the allowed order fields.",
+      "limitations": "Only a local fixture was exercised. No production identity, traffic or hosting was assessed.",
+      "findings": [
+        {
+          "id": "F-1",
+          "severity": "high",
+          "component": "Order read policy",
+          "conditions": "Two synthetic actors and one owned order",
+          "evidence": "Reported missing owner check, assessed against the corrected local guard only.",
+          "impact": "Disclosure of another buyer’s order total",
+          "remediation": "Enforce actor ownership before serializing.",
+          "status": "verified"
+        }
+      ]
+    },
+    "review": {
+      "reviewer": "Fixture author",
+      "independent": false,
+      "verdict": "blocked",
+      "evidence": "Local assertions only. Independent product review remains outstanding."
+    },
+    "documentation": "See examples/security-review/README.md for verification limits.",
+    "release": {
+      "candidate": "SEC-404 local example",
+      "decision": "hold",
+      "reason": "Educational fixture only. No independent release review.",
+      "owner": "Example maintainer",
+      "recovery": "Discard the isolated fixture. No production state was changed."
+    }
+  }
+}

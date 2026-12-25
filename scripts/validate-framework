@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Validate framework structure, wiring, configuration, instructions and evidence."""
+from pathlib import Path
+import json
+import os
+import re
+import sys
+import tomllib
+from sdlc_core import ROOT, WORKFLOWS, assess, load, render, require, workflow, TASKS
+
+SKILLS = """requirement-intake requirement-analysis clarification-engine acceptance-criteria
+architecture-discovery gap-analysis technical-design implementation-planning backend-development
+frontend-development database-engineering integration-engineering testing-and-tdd
+characterization-testing security-review code-review documentation context-management release-readiness""".split()
+AGENTS = """orchestrator business-analyst solution-architect backend-engineer frontend-engineer
+database-engineer integration-engineer qa-engineer security-engineer code-reviewer""".split()
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def verify():
+    manifest = read("scripts/framework-files.txt").splitlines()
+    require(len(manifest) == len(set(manifest)), "Duplicate manifest entry")
+    for path in manifest:
+        file = ROOT / path
+        require(file.resolve() == file and file.is_relative_to(ROOT) and ".." not in Path(path).parts
+                and file.is_file() and file.stat().st_size, f"Missing, empty or unsafe file: {path}")
+        if path.startswith("scripts/") and not file.suffix:
+            require(os.access(file, os.X_OK), f"Missing executable mode: {path}")
+    instructions = read("AGENTS.md")
+    require(len(instructions.encode()) < 32768 and not (ROOT / "AGENTS.override.md").exists(),
+            "Instructions oversized or shadowed by override")
+    for term in ["Git status", "workflow", "test", "authorization", "handoff", "verification"]:
+        require(term.lower() in instructions.lower(), "Missing root guidance for " + term)
+    lines = [re.sub(r"\s+", " ", line.strip("- ").casefold()) for path in
+             ["AGENTS.md", "templates/global-instructions.md", "templates/module-instructions.md"]
+             for line in read(path).splitlines() if len(line.strip()) > 50]
+    require(len(set(lines)) == len(lines), "Repeated instruction across scopes")
+    for area in "engineering security coding git testing documentation workflow".split():
+        require(f"config/{area}-standards.md" in manifest, "Missing standard " + area)
+    descriptions = set()
+    for skill in SKILLS:
+        path = f".agents/skills/{skill}/SKILL.md"
+        text = read(path)
+        match = re.fullmatch(r"---\nname: ([a-z0-9-]{1,63})\ndescription: ([^\n]+)\n---\n(.+)", text, re.S)
+        require(match and match[1] == skill and path in manifest, "Invalid skill " + skill)
+        desc = json.loads(match[2])
+        require(isinstance(desc, str) and 0 < len(desc) <= 1024 and desc not in descriptions
+                and len(match[3].strip()) > 100, "Missing or duplicate skill content " + skill)
+        descriptions.add(desc)
+    referenced = set()
+    for agent in AGENTS:
+        path = f".codex/agents/{agent}.toml"
+        config = tomllib.loads(read(path))
+        require(set(config) == {"name", "description", "developer_instructions"} and config["name"] == agent
+                and config["description"].strip() and path in manifest, "Invalid agent " + agent)
+        body = config["developer_instructions"]
+        require(all(k in body for k in ["Inputs:", "Outputs:", "Required skills:", "Boundaries:",
+                "Verification and escalation:"]), "Incomplete role " + agent)
+        skills = set(re.findall(r"\$([a-z-]+)", body))
+        require(skills and skills <= set(SKILLS), "Unknown skill in " + agent)
+        referenced.update(skills)
+        guide = read(f"agents/{agent}.md")
+        require(all(line.split(": ", 1)[-1] in guide for line in body.splitlines()), "Role guide drift " + agent)
+    for name in WORKFLOWS:
+        body = read(f"workflows/{name}.md")
+        for section in ["Entry", "Approval", "Outputs", "Completion"]:
+            require(re.search(rf"^## {section}\n\n\S", body, re.M), f"Missing {section} in {name}")
+        for role, skill, evidence in workflow(name).values():
+            require(role in AGENTS and skill in SKILLS, f"Invalid routing in {name}")
+            referenced.update(re.findall(r"\$([a-z-]+)", evidence))
+    require(referenced == set(SKILLS), "Unwired skill or unknown skill reference")
+    config = tomllib.loads(read(".codex/config.toml"))
+    require(config.get("approval_policy") == "on-request" and config.get("sandbox_mode") == "workspace-write"
+            and config["sandbox_workspace_write"]["network_access"] is False and config["web_search"] == "disabled",
+            "Review sandbox defaults")
+    sample = tomllib.loads(read("config/mcp.example.toml"))["mcp_servers"]
+    require(len(sample) == 6 and all(c["enabled"] is False and c["default_tools_approval_mode"] == "prompt"
+            and ("command" in c) != ("url" in c) for c in sample.values()), "Unsafe MCP example")
+    for directory in ["feature-development", "bug-fix", "database-change", "security-review"]:
+        source = ROOT / "examples" / directory
+        record = load(source / "record.json")
+        require(render(record) == (source / "README.md").read_text(), "Stale demonstration " + directory)
+        for change in record["stages"]["implementation"].values():
+            require(all((ROOT / p).is_file() for p in change["files"]), "Missing example source")
+    for path in TASKS.glob("*/record.json"):
+        record = load(path)
+        require(record["id"] == path.parent.name and render(record) == path.with_name("handoff.md").read_text(),
+                f"Stale task or ID mismatch at {path.parent.name}")
+    print(f"PASS {len(manifest)} files, instructions, {len(SKILLS)} skills, {len(AGENTS)} roles, "
+          f"{len(WORKFLOWS)} workflows, config, examples and task handoffs")
+
+
+try:
+    verify()
+except (OSError, ValueError, KeyError, TypeError) as error:
+    sys.exit(f"Validation failed: {error}")

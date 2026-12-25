@@ -1,0 +1,74 @@
+{
+  "id": "BOOK-202",
+  "category": "bug-fix",
+  "source": "Synthetic exercise. A room booked from 10 to 12 prevents another booking at 12.",
+  "stages": {
+    "intake": "A room booked from 10 to 12 prevents another booking at 12.",
+    "analysis": "Guests and scheduling staff require adjacent slots, while actual overlap must remain blocked. Concurrent persistence is out of scope.",
+    "clarification": "The sample calendar uses half-open intervals on one timeline. Reject zero duration.",
+    "acceptance": {
+      "AC-1": "Adjacent intervals on either side are available.",
+      "AC-2": "Overlap, containment and zero duration cannot create a booking."
+    },
+    "reproduction": "With inclusive endpoints [10,12] intersects [12,14] at 12. See the legacy comparison control.",
+    "architecture": "availability.py checks a proposed interval against confirmed bookings in memory.",
+    "root-cause": "The end instant was treated as occupied by both intervals.",
+    "baseline": "The legacy control rejects overlap and accepts disjoint bookings. Pin these before isolating the adjacent boundary.",
+    "design": "Use strict intersection comparisons. Keep the invalid-range guard. Revert the predicate if overlap protection regresses.",
+    "plan": "Run the isolated test_booking checks against the local fixture, inspect error cases and record gaps.",
+    "approval": {
+      "decision": "approved",
+      "scope": "Synthetic demonstration files and local checks only",
+      "authority": "Framework project brief, demonstration scenarios"
+    },
+    "implementation": {
+      "AC-1": {
+        "summary": "Use strict intersection comparisons",
+        "files": [
+          "examples/bug-fix/availability.py"
+        ]
+      },
+      "AC-2": {
+        "summary": "Use strict intersection comparisons",
+        "files": [
+          "examples/bug-fix/availability.py"
+        ]
+      }
+    },
+    "tests": [
+      {
+        "id": "T-1",
+        "ac": "AC-1",
+        "status": "passed",
+        "command": "python3 -m unittest discover -s tests -p test_sdlc_examples.py -k test_booking",
+        "evidence": "Both adjacent slots accepted, both overlaps rejected and empty range raised ValueError."
+      },
+      {
+        "id": "T-2",
+        "ac": "AC-2",
+        "status": "passed",
+        "command": "python3 -m unittest discover -s tests -p test_sdlc_examples.py -k test_booking",
+        "evidence": "Both adjacent slots accepted, both overlaps rejected and empty range raised ValueError."
+      }
+    ],
+    "security": {
+      "scope": "availability.py checks a proposed interval against confirmed bookings in memory.",
+      "limitations": "Only a local fixture was exercised. No production identity, traffic or hosting was assessed.",
+      "findings": []
+    },
+    "review": {
+      "reviewer": "Fixture author",
+      "independent": false,
+      "verdict": "blocked",
+      "evidence": "Local assertions only. Independent product review remains outstanding."
+    },
+    "documentation": "See examples/bug-fix/README.md for verification limits.",
+    "release": {
+      "candidate": "BOOK-202 local example",
+      "decision": "hold",
+      "reason": "Educational fixture only. No independent release review.",
+      "owner": "Example maintainer",
+      "recovery": "Discard the isolated fixture. No production state was changed."
+    }
+  }
+}

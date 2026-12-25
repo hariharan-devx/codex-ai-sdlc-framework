@@ -1,0 +1,76 @@
+{
+  "id": "DATA-303",
+  "category": "database-change",
+  "source": "Synthetic exercise. Allow an order owner to post a delivery note via POST /orders/{id}/notes.",
+  "stages": {
+    "intake": "Allow an order owner to post a delivery note via POST /orders/{id}/notes.",
+    "analysis": "Buyer and fulfillment team need durable notes. Depend on orders.id. Keep existing orders valid and prevent duplicates or cross-owner writes.",
+    "clarification": "The fixture trims spaces and accepts 1–500 characters. Repeating identical text returns the same ID.",
+    "acceptance": {
+      "AC-1": "An owner can create a note and a retry keeps one row.",
+      "AC-2": "Other owners receive 404. Blank and orphaned rows are rejected."
+    },
+    "architecture": "endpoint.py validates requests. The test adapter scopes INSERT SELECT by order owner. migration.sql references orders.",
+    "baseline": "The isolated cluster starts with one pre-existing order. No existing row needs a new field.",
+    "design": "Add a child table with a unique pair and a foreign key. Revert client writes first and retain stored notes pending recovery review.",
+    "safety": "Additive table only. Inspect foreign key locking and rehearse recovery before any real rollout.",
+    "plan": "Run the isolated test_postgres_migration_and_handler checks against the local fixture, inspect error cases and record gaps.",
+    "approval": {
+      "decision": "approved",
+      "scope": "Synthetic demonstration files and local checks only",
+      "authority": "Framework project brief, demonstration scenarios"
+    },
+    "implementation": {
+      "AC-1": {
+        "summary": "Add a child table with a unique pair and a foreign key",
+        "files": [
+          "examples/database-change/migration.sql",
+          "examples/database-change/endpoint.py"
+        ]
+      },
+      "AC-2": {
+        "summary": "Add a child table with a unique pair and a foreign key",
+        "files": [
+          "examples/database-change/migration.sql",
+          "examples/database-change/endpoint.py"
+        ]
+      }
+    },
+    "migration": "Temporary PostgreSQL upgraded the fixture. A repeated insert preserved one row. Orphans and blank bodies failed and transaction rollback restored the note.",
+    "tests": [
+      {
+        "id": "T-1",
+        "ac": "AC-1",
+        "status": "passed",
+        "command": "python3 -m unittest discover -s tests -p test_sdlc_examples.py -k test_postgres_migration_and_handler",
+        "evidence": "Owner received 201 and stable ID, other owner received 404, integrity and rollback assertions passed."
+      },
+      {
+        "id": "T-2",
+        "ac": "AC-2",
+        "status": "passed",
+        "command": "python3 -m unittest discover -s tests -p test_sdlc_examples.py -k test_postgres_migration_and_handler",
+        "evidence": "Owner received 201 and stable ID, other owner received 404, integrity and rollback assertions passed."
+      }
+    ],
+    "security": {
+      "scope": "endpoint.py validates requests. The test adapter scopes INSERT SELECT by order owner. migration.sql references orders.",
+      "limitations": "Only a local fixture was exercised. No production identity, traffic or hosting was assessed.",
+      "findings": []
+    },
+    "review": {
+      "reviewer": "Fixture author",
+      "independent": false,
+      "verdict": "blocked",
+      "evidence": "Local assertions only. Independent product review remains outstanding."
+    },
+    "documentation": "See examples/database-change/README.md for verification limits.",
+    "release": {
+      "candidate": "DATA-303 local example",
+      "decision": "hold",
+      "reason": "Educational fixture only. No independent release review.",
+      "owner": "Example maintainer",
+      "recovery": "Discard the isolated fixture. No production state was changed."
+    }
+  }
+}

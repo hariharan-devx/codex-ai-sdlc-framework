@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Check repository-relative inline Markdown links, anchors and linked images."""
+from pathlib import Path
+import re
+import sys
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+errors = []
+files = [ROOT / n for n in (ROOT / "scripts/framework-files.txt").read_text().splitlines() if n.endswith(".md")]
+files.extend((ROOT / "knowledge").glob("project-context/tasks/*/handoff.md"))
+links = 0
+for source in files:
+    if not source.is_file() or source.resolve() != source:
+        errors.append(f"Missing or redirected: {source.relative_to(ROOT)}")
+        continue
+    text = source.read_text(encoding="utf-8")
+    if not text.strip().startswith("#") and not text.startswith("---"):
+        errors.append(f"Missing heading or metadata in {source.relative_to(ROOT)}")
+    for link in re.findall(r'\]\(([^)\s]+)\)', text):
+        url = urlsplit(link)
+        if url.scheme in ("https", "http", "mailto"):
+            continue
+        links += 1
+        target = (source.parent / unquote(url.path)).resolve() if url.path else source
+        ok = target.is_relative_to(ROOT) and target.exists() and not url.scheme
+        if ok and url.fragment and target.is_file():
+            headings = re.findall(r"^#{1,6}\s+(.+)$", target.read_text(), re.M)
+            ok = unquote(url.fragment) in {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
+        if not ok:
+            errors.append(f"{source.relative_to(ROOT)} → {link}")
+if errors:
+    sys.exit("\n".join(errors))
+print(f"PASS {len(files)} Markdown files, {links} local links")

@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Create a work item, display its next gate, or refresh its evidence report."""
+import argparse
+import json
+import sys
+from sdlc_core import (CATEGORIES, OBJECTS, ROOT, TASKS, assess, blank, load, parse_json,
+                       present, render, replace_text, require, save_report, task_id, workflow)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subs = parser.add_subparsers(dest="command", required=True)
+    for name in ["start", "advance", "status", "report", "check", "route"]:
+        cmd = subs.add_parser(name)
+        if name != "route":
+            cmd.add_argument("id")
+        if name in ("route", "start"):
+            cmd.add_argument("category", choices=CATEGORIES)
+        if name == "start":
+            cmd.add_argument("--source", required=True, help="Sanitized source reference")
+        if name == "advance":
+            cmd.add_argument("stage", help="Next stage key. Supply text or structured JSON on stdin.")
+        if name == "check":
+            cmd.add_argument("--ready", action="store_true")
+    args = parser.parse_args()
+    if args.command == "route":
+        for stage, (role, skill, evidence) in workflow(args.category).items():
+            print(f"{stage} → {role} (${skill}) — {evidence}")
+        return 0
+    directory = TASKS / task_id(args.id)
+    record_file = directory / "record.json"
+    require(record_file.resolve() == record_file and not record_file.is_symlink(), "Refusing redirected task path")
+    if args.command == "start":
+        require(present(args.source), "Source reference is required")
+        record = blank(args.id, args.category, args.source)
+        assess(record)
+        directory.mkdir(parents=True, exist_ok=False)
+        with record_file.open("x", encoding="utf-8") as f:
+            json.dump(record, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        print(record_file.relative_to(ROOT))
+    else:
+        record = load(record_file)
+    rows, pending, blockers = assess(record)
+    require(record["id"] == args.id, "Task ID mismatch")
+    if args.command == "advance":
+        require(pending and pending[0] == args.stage, "Only the next pending stage can advance")
+        require(not (directory / "handoff.md").is_symlink(), "Refusing symlink handoff")
+        text = sys.stdin.read().strip()
+        evidence = parse_json(text) if args.stage in OBJECTS or args.stage == "tests" else text
+        require(evidence, "Nonempty evidence required")
+        record["stages"][args.stage] = evidence
+        rows, pending, blockers = assess(record)
+        replace_text(record_file, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+    if args.command in ("start", "advance", "report"):
+        save_report(directory, record)
+        print((directory / "handoff.md").relative_to(ROOT))
+    if args.command == "check" and args.ready:
+        handoff = directory / "handoff.md"
+        require(not handoff.is_symlink() and handoff.is_file() and handoff.read_text(encoding="utf-8") == render(record),
+                "Missing or stale handoff. Refresh with report.")
+    if pending:
+        print("Next:", pending[0], *rows[pending[0]])
+    for issue in blockers:
+        print("Hold:", issue)
+    if not pending and not blockers:
+        print("Ready according to recorded evidence. No deployment authorized.")
+    return int(bool(getattr(args, "ready", False) and (pending or blockers)))
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ValueError, OSError, TypeError) as error:
+        sys.exit(f"Tracker error: {error}")

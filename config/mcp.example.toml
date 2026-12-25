@@ -1,0 +1,36 @@
+# Inert reference. Merge only reviewed tables into the trusted project config.
+[mcp_servers.github]
+enabled = false
+default_tools_approval_mode = "prompt"
+url = "https://api.githubcopilot.com/mcp/"
+bearer_token_env_var = "GITHUB_MCP_PAT"
+
+[mcp_servers.playwright]
+enabled = false
+default_tools_approval_mode = "prompt"
+command = "npx"
+args = ["--yes", "@playwright/mcp@0.0.88", "--isolated", "--headless"]
+
+[mcp_servers.postgres]
+enabled = false
+default_tools_approval_mode = "prompt"
+command = "toolbox"
+args = ["--prebuilt=postgres", "--stdio"]
+env_vars = ["POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_DATABASE", "POSTGRES_USER", "POSTGRES_PASSWORD"]
+enabled_tools = ["list_tables"]
+
+[mcp_servers.shadcn]
+enabled = false
+default_tools_approval_mode = "prompt"
+command = "npx"
+args = ["--yes", "shadcn@4.24.1", "mcp"]
+
+[mcp_servers.openaiDeveloperDocs]
+enabled = false
+default_tools_approval_mode = "prompt"
+url = "https://developers.openai.com/mcp"
+
+[mcp_servers.atlassian]
+enabled = false
+default_tools_approval_mode = "prompt"
+url = "https://mcp.atlassian.com/v2/mcp"

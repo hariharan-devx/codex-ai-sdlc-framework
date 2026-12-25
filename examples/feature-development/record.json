@@ -1,0 +1,72 @@
+{
+  "id": "SHOP-101",
+  "category": "new-feature",
+  "source": "Synthetic exercise. Offer free shipping for discounted baskets of at least ₹1,000.",
+  "stages": {
+    "intake": "Offer free shipping for discounted baskets of at least ₹1,000.",
+    "analysis": "Buyer and pricing owner. Use integer paise, no remote pricing call. Invalid coupons must fail. Shipping changes the displayed total.",
+    "clarification": "The fixture sets the threshold after coupon deduction, inclusive. Below it the fee is ₹50.",
+    "acceptance": {
+      "AC-1": "At exactly ₹1,000 after discount shipping is free. One paisa below incurs ₹50.",
+      "AC-2": "Reject a discount greater than the subtotal."
+    },
+    "architecture": "checkout.py computes a quote from a subtotal and coupon, without payment or persistence.",
+    "gap": "A pre-coupon comparison would waive shipping for a ₹1,050 basket discounted by ₹50.01.",
+    "design": "Compare the discounted subtotal to 100000 paise after range validation. Revert the pure function to reverse.",
+    "plan": "Run the isolated test_checkout checks against the local fixture, inspect error cases and record gaps.",
+    "approval": {
+      "decision": "approved",
+      "scope": "Synthetic demonstration files and local checks only",
+      "authority": "Framework project brief, demonstration scenarios"
+    },
+    "implementation": {
+      "AC-1": {
+        "summary": "Compare the discounted subtotal to 100000 paise after range validation",
+        "files": [
+          "examples/feature-development/checkout.py"
+        ]
+      },
+      "AC-2": {
+        "summary": "Compare the discounted subtotal to 100000 paise after range validation",
+        "files": [
+          "examples/feature-development/checkout.py"
+        ]
+      }
+    },
+    "tests": [
+      {
+        "id": "T-1",
+        "ac": "AC-1",
+        "status": "passed",
+        "command": "python3 -m unittest discover -s tests -p test_sdlc_examples.py -k test_checkout",
+        "evidence": "₹1,000 and above passed, ₹999.99 incurred ₹50, an excessive coupon raised ValueError."
+      },
+      {
+        "id": "T-2",
+        "ac": "AC-2",
+        "status": "passed",
+        "command": "python3 -m unittest discover -s tests -p test_sdlc_examples.py -k test_checkout",
+        "evidence": "₹1,000 and above passed, ₹999.99 incurred ₹50, an excessive coupon raised ValueError."
+      }
+    ],
+    "security": {
+      "scope": "checkout.py computes a quote from a subtotal and coupon, without payment or persistence.",
+      "limitations": "Only a local fixture was exercised. No production identity, traffic or hosting was assessed.",
+      "findings": []
+    },
+    "review": {
+      "reviewer": "Fixture author",
+      "independent": false,
+      "verdict": "blocked",
+      "evidence": "Local assertions only. Independent product review remains outstanding."
+    },
+    "documentation": "See examples/feature-development/README.md for the scenario and verification limits.",
+    "release": {
+      "candidate": "SHOP-101 local example",
+      "decision": "hold",
+      "reason": "Educational fixture only. No independent release review.",
+      "owner": "Example maintainer",
+      "recovery": "Discard the isolated fixture. No production state was changed."
+    }
+  }
+}
